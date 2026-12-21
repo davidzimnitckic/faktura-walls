@@ -1,0 +1,16 @@
+[Unit]
+Description=Faktura verified database and photograph backup
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=faktura
+WorkingDirectory=/opt/faktura
+EnvironmentFile=/etc/faktura/backup.env
+ExecStart=/usr/bin/node server/backup.mjs create
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+TimeoutStartSec=2h
+

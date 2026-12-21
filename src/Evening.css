@@ -1,0 +1,195 @@
+/* One control beside the desktop CTA, the other in the full-screen menu. */
+.header-tools {
+  display: contents;
+}
+.studio-header .appearance-switch {
+  display: none;
+  color: var(--olive);
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  flex: none;
+}
+.appearance-switch > span {
+  display: none;
+}
+html[data-theme='day'] .appearance-switch .to-evening,
+html[data-theme='evening'] .appearance-switch .to-day {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.studio-header .appearance-switch svg {
+  display: block;
+  transition: transform 0.48s cubic-bezier(0.18, 0.62, 0.22, 1);
+}
+.studio-header .appearance-switch:hover svg {
+  transform: rotate(-18deg);
+}
+.studio-header .appearance-switch:hover .to-day svg {
+  transform: rotate(32deg);
+}
+@media (min-width: 951px) {
+  .header-tools {
+    display: flex;
+    align-items: center;
+    gap: clamp(8px, 1vw, 22px);
+    min-width: 0;
+  }
+  html[data-theme] .header-tools .appearance-switch {
+    display: flex;
+    border-radius: 50%;
+  }
+  .header-tools .appearance-switch span span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .header-tools .appearance-switch:hover {
+    background-color: var(--sand);
+  }
+}
+@media (min-width: 951px) and (max-width: 1260px) {
+  .studio .masthead.studio-header {
+    gap: 1.55vw;
+  }
+  .studio-header nav {
+    gap: 1.65vw;
+  }
+  .studio-header .discuss {
+    gap: 0.7em;
+    padding-inline: 1.12em;
+  }
+}
+@media (max-width: 950px) {
+  html[data-theme] #navigation .appearance-switch {
+    display: flex;
+    margin-top: clamp(24px, 6svh, 64px);
+    align-self: flex-start;
+    font:
+      600 15px/1.3 'Manrope Variable',
+      sans-serif;
+  }
+  .studio-header #navigation .appearance-switch svg {
+    display: block;
+  }
+}
+
+/* The new page surface expands from the switch, leaving project transitions alone. */
+html[data-switching-theme] .studio *,
+html[data-switching-theme] .studio *::before,
+html[data-switching-theme] .studio *::after {
+  transition: none !important;
+}
+html[data-switching-theme]::view-transition-old(root),
+html[data-switching-theme]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-switching-theme]::view-transition-new(root) {
+    animation: studio-light 0.59s cubic-bezier(0.34, 0, 0.15, 1) both;
+  }
+}
+@keyframes studio-light {
+  from {
+    filter: brightness(1.2) saturate(0.8);
+    clip-path: circle(0 at var(--theme-center));
+  }
+  to {
+    filter: brightness(1) saturate(1);
+    clip-path: circle(var(--theme-radius) at var(--theme-center));
+  }
+}
+
+/* Evening palette: warm graphite, sage and brass. Only the surrounding surfaces change. */
+html[data-theme='evening'] {
+  background: #20221d;
+  color-scheme: dark;
+}
+html[data-theme='evening'] .studio {
+  --paper: #20221d;
+  --sand: #2c2e26;
+  --dark: #f6f1e4;
+  --line: #505344;
+  --muted: #c0bcab;
+  --olive: #c6cea6;
+  --brass: #dbc49a;
+  --copy: #d8d4c7;
+}
+html[data-theme='evening'] .studio p {
+  color: var(--copy);
+}
+html[data-theme='evening'] .studio .brand {
+  color: var(--dark);
+}
+html[data-theme='evening'] :is(.studio-mark, .menu-imprint) {
+  stroke: var(--brass);
+}
+html[data-theme='evening'] .studio-mark path:last-child {
+  fill: var(--brass);
+}
+html[data-theme='evening'] .studio .studio-header[data-scrolled]:not([data-open]) {
+  background-color: rgb(32 34 29 / 95%);
+}
+html[data-theme='evening'] .hero-text {
+  background: linear-gradient(125deg, #25271f, var(--paper) 51%, #302f25);
+}
+html[data-theme='evening'] :is(.kicker, .process span, .service > span, .list-item span, .to-day svg) {
+  color: var(--brass);
+}
+html[data-theme='evening'] .contours {
+  stroke: var(--brass);
+}
+html[data-theme='evening'] .explore {
+  background: var(--sand);
+  border-color: #c6cea67a;
+}
+html[data-theme='evening'] .studio :is(.solid, .skip),
+html[data-theme='evening'] .studio :is(.discuss, .explore, .foot .round):hover {
+  background: var(--olive);
+  color: var(--paper);
+}
+html[data-theme='evening'] .studio .solid::before {
+  background: var(--brass);
+}
+html[data-theme='evening'] .studio :is(.solid, .skip, .discuss, .explore):focus-visible {
+  outline-color: var(--brass);
+}
+html[data-theme='evening'] .service:not(.in-view) {
+  border-top-color: var(--line);
+}
+html[data-theme='evening'] .service:last-child {
+  border-bottom-color: var(--line);
+}
+html[data-theme='evening'] :is(.service, .about .process li).in-view::before {
+  background: var(--line);
+}
+html[data-theme='evening'] .steps {
+  --steps-color: #374131;
+  color: var(--dark);
+}
+html[data-theme='evening'] .steps em {
+  color: #ebdbbc;
+}
+html[data-theme='evening'] .review-grid blockquote p {
+  color: var(--dark);
+}
+html[data-theme='evening'] .studio .request-form {
+  --form-error: #ffb39b;
+}
+html[data-theme='evening'] .request-form small {
+  color: var(--form-error);
+}
+html[data-theme='evening'] .request-form option {
+  background: var(--sand);
+  color: var(--dark);
+}
+html[data-theme='evening'] .request-form .form-rule :is(input, textarea, select):not([aria-invalid='true']) {
+  border-color: #8e907d;
+}
