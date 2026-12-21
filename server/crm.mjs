@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import { audit, requireThat, setting } from './db.mjs'
+import { notifyLead } from './notifications.mjs'
 
 const uuid = z.string().uuid()
 const name = z.string().trim().min(2).max(120)
@@ -16,6 +17,7 @@ const leadSchema = z.object({
   ...consent,
   name,
   phone,
+  email: z.union([z.literal(''), z.string().trim().email().max(254)]).default(''),
   service_id: uuid.nullish(),
   message: message.default(''),
   source: z.string().trim().max(255).default('Сайт'),
@@ -35,7 +37,7 @@ async function consentVersion(tx, settings) {
   return version
 }
 const leadFields =
-  'l.id,l.public_number::text,l.name,l.phone,l.message,l.opened_at,l.created_at,l.service_title'
+  'l.id,l.public_number::text,l.name,l.phone,l.email,l.message,l.opened_at,l.created_at,l.service_title'
 
 export function publicForms(router, db, publish) {
   router.post('/public/leads', async (req, res) => {
@@ -47,11 +49,12 @@ export function publicForms(router, db, publish) {
       requireThat(!data.service_id || service, 'Выберите доступную услугу', 400)
       const version = await consentVersion(tx, await setting(tx, 'site'))
       const row = await tx.one(
-        `insert into leads(name,phone,message,source,service_id,service_title,consent_version)
-        values ($1,$2,$3,$4,$5,$6,$7) returning id,public_number::text`,
+        `insert into leads(name,phone,email,message,source,service_id,service_title,consent_version)
+        values ($1,$2,$3,$4,$5,$6,$7,$8) returning id,public_number::text`,
         [
           data.name,
           data.phone,
+          data.email,
           data.message,
           data.source,
           data.service_id ?? null,
@@ -59,6 +62,7 @@ export function publicForms(router, db, publish) {
           version,
         ],
       )
+      await notifyLead(tx, row.id)
       return row
     })
     publish()
@@ -92,7 +96,7 @@ function filterLeads(filters) {
     const num = term.replace(/[^\d]/g, '')
     const phoneMatch = num ? ' or strpos(l.phone,' + bind(num) + ')>0' : ''
     conditions.push(`(strpos(lower(translate(l.name,'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ','абвгдеёжзийклмнопрстуфхцчшщъыьэюя')),${p})>0
-      or strpos(l.public_number::text,${p})>0${phoneMatch})`)
+      or strpos(lower(l.email),${p})>0 or strpos(l.public_number::text,${p})>0${phoneMatch})`)
   }
   const where = conditions.length ? ' where ' + conditions.join(' and ') : ''
   return { values, where }

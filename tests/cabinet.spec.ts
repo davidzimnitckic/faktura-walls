@@ -23,9 +23,11 @@ test('Заявка на входе, один кабинет и отметка п
   await page.goto('/master')
   await expect(page).toHaveURL('/login')
   await page.goto('/contacts')
-  await expect(page.locator('input[type=email]')).toHaveCount(0)
+  const customerEmail = 'customer@example.test'
+  await expect(page.getByLabel('Электронная почта')).toBeVisible()
   await page.getByLabel('Имя *').fill(name)
   await page.getByLabel('Телефон *').fill('+375 (29) 000-00-01')
+  await page.getByLabel('Электронная почта').fill(customerEmail)
   await page.getByRole('checkbox').check()
   await page.getByRole('button', { name: 'Отправить заявку' }).click()
   const sent = page.getByRole('status')
@@ -51,6 +53,10 @@ test('Заявка на входе, один кабинет и отметка п
   await page.getByRole('link', { name: new RegExp(name) }).click()
   await expect(page.getByRole('heading', { name: ticket, exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Позвонить' })).toHaveAttribute('href', 'tel:+375290000001')
+  await expect(page.getByRole('link', { name: customerEmail })).toHaveAttribute(
+    'href',
+    'mailto:' + customerEmail,
+  )
   await expect(page.getByLabel('Статус')).toHaveCount(0)
   await expect(page.locator('.ca-number')).toHaveText('+375 (29) 000-00-01')
   await expect(page.getByRole('heading', { name })).toBeVisible()
@@ -74,7 +80,12 @@ test('Заявка на входе, один кабинет и отметка п
   await expect(opened).not.toContainText('Новая')
   await page.getByRole('link', { name: 'Управление' }).click()
   await expect(page.getByText('Контакты на сайте')).toHaveCount(0)
-  await expect(page.getByLabel('Почта для заявок')).toHaveCount(0)
+  const notificationEmail = page.getByPlaceholder('name@example.com')
+  const configuredEmail = 'owner+' + randomUUID() + '@example.test'
+  await notificationEmail.fill(configuredEmail)
+  await page.getByRole('button', { name: 'Сохранить почту' }).click()
+  await expect(page.getByText('Адрес сохранён')).toBeVisible()
+  await expect(notificationEmail).toHaveValue(configuredEmail)
   const about = page.getByRole('textbox', { name: 'О мастере', exact: true })
   const updated = 'Мастер ' + randomUUID()
   await about.fill(updated)

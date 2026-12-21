@@ -69,6 +69,7 @@ npm start
 - [Устройство приложения](docs/architecture.md) и [справочник API](docs/api.md)
 - [База данных](docs/database.md) и [права доступа](docs/security.md)
 - [Развёртывание и создание кабинета мастера](docs/deployment.md)
+- [Почта для заявок и уведомления](docs/email.md)
 - [Параметры окружения](.env.example)
 - [Копирование и восстановление](docs/backup-restore.md)
 
