@@ -63,7 +63,7 @@ export function Leads() {
               name="q"
               defaultValue={q}
               maxLength={150}
-              placeholder="Имя, телефон, почта или номер"
+              placeholder="Имя, телефон или номер заявки"
             />
           </span>
           <button className="ca-btn">Найти</button>
@@ -155,17 +155,11 @@ export function LeadCard() {
             <a className="ca-number" href={'tel:' + lead.phone}>
               {phoneLabel(lead.phone)}
             </a>
-            {lead.email && <a href={'mailto:' + lead.email}>{lead.email}</a>}
             <div className="ca-tools">
               <a className="ca-btn ca-primary" href={'tel:' + lead.phone}>
                 <Phone />
                 Позвонить
               </a>
-              {lead.email && (
-                <a className="ca-btn" href={'mailto:' + lead.email}>
-                  Написать
-                </a>
-              )}
             </div>
           </div>
         </Panel>

@@ -16,15 +16,14 @@ export default function Auth() {
   const flash = useFlash()
   const [params] = useSearchParams()
   const token = params.get('token')
-  const type = params.get('type') || undefined
   const forgot = pathname === '/forgot-password'
   const reset = pathname === '/reset-password'
   const login = !forgot && !reset
-  const [sent, setSent] = useState<'local' | 'email' | null>(null)
+  const [sent, setSent] = useState(false)
   const [reveal, setReveal] = useState(false)
   const [failure, setFailure] = useState<unknown>()
   const schema = z.object({
-    email: reset ? z.string().optional() : z.string().trim().email('Введите адрес электронной почты'),
+    email: reset ? z.string().optional() : z.string().trim().email('Введите логин мастера'),
     password: forgot
       ? z.string().optional()
       : z
@@ -41,10 +40,10 @@ export default function Auth() {
     setFailure(undefined)
     try {
       if (forgot) {
-        const result = await request<{ delivery: 'local' | 'email' }>('/auth/forgot', 'POST', { email })
-        setSent(result.delivery)
+        await request('/auth/forgot', 'POST', { email })
+        setSent(true)
       } else if (reset) {
-        await request('/auth/reset', 'POST', { password, token, type })
+        await request('/auth/reset', 'POST', { password, token })
         flash('Пароль сохранён. Теперь можно войти.')
         navigate('/login', { replace: true })
       } else {
@@ -63,9 +62,7 @@ export default function Auth() {
         <div className="ca-auth-emblem">{sent ? <CheckCircle /> : <KeyRound />}</div>
         <h1>
           {sent
-            ? sent === 'local'
-              ? 'Проверьте файл на компьютере'
-              : 'Проверьте почту'
+            ? 'Проверьте файл на компьютере'
             : forgot
               ? 'Восстановление доступа'
               : reset
@@ -74,9 +71,8 @@ export default function Auth() {
         </h1>
         {sent ? (
           <p>
-            {sent === 'local'
-              ? 'Если адрес указан верно, откройте файл .local/reset-mail.txt в папке проекта и перейдите по ссылке для смены пароля.'
-              : 'Если учётная запись существует, на её адрес отправлена ссылка для смены пароля.'}
+            Если логин верный, откройте файл .local/reset-link.txt в папке проекта и перейдите по ссылке для
+            смены пароля.
           </p>
         ) : reset && !token ? (
           <p>
@@ -88,7 +84,7 @@ export default function Auth() {
         ) : (
           <form onSubmit={submit} className="ca-stack" noValidate>
             {!reset && (
-              <Field label="Электронная почта" error={errors.email?.message}>
+              <Field label="Логин мастера" error={errors.email?.message}>
                 <input
                   autoComplete={login ? 'username' : 'email'}
                   type="email"
@@ -124,7 +120,7 @@ export default function Auth() {
             )}
             <ErrorBox error={failure} />
             <button type="submit" className="ca-btn ca-primary" disabled={isSubmitting}>
-              {forgot ? 'Отправить ссылку' : reset ? 'Сохранить пароль' : 'Войти'}
+              {forgot ? 'Создать ссылку' : reset ? 'Сохранить пароль' : 'Войти'}
               <ArrowRight />
             </button>
             {login && (

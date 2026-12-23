@@ -14,9 +14,9 @@ GET /auth/me → User
 
 POST /auth/logout
 
-POST /auth/forgot {email} → {ok,delivery}. Способ доставки local или email зависит от режима сервера.
+POST /auth/forgot {email} → {ok}. Локальная одноразовая ссылка сохраняется в файле reset-link.txt.
 
-POST /auth/reset {token,password,type} принимает одноразовый токен из ссылки. Тип recovery служит для восстановления, invite — для приглашения.
+POST /auth/reset {token,password} меняет локальный пароль и завершает действующие сеансы.
 
 GET /content → Site (включая черновики, все отзывы).
 

@@ -19,7 +19,6 @@ export function render(path: string, site: Site, base: string, indexable: boolea
     name: s.brand,
     url: base + '/',
     telephone: s.phone || undefined,
-    email: s.email || undefined,
     areaServed: s.city || undefined,
   }
   const schema: unknown[] = [business]

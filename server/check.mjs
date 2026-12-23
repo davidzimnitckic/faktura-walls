@@ -12,13 +12,8 @@ for (const key of [
   'SUPABASE_URL',
   'SUPABASE_SERVICE_ROLE_KEY',
   'SUPABASE_ANON_KEY',
-  'EMAIL_PROVIDER_API_KEY',
-  'EMAIL_FROM',
-  'NOTIFICATION_EMAIL',
-  'EMAIL_EDGE_TOKEN',
 ])
   delete process.env[key]
-process.env.NOTIFICATION_EMAIL = 'notify@example.test'
 const work = await mkdtemp(path.resolve('.local-check-'))
 process.env.DATA_DIR = work
 const { installApi } = await import('./api.mjs')
@@ -93,29 +88,13 @@ try {
   const master = await login('master')
   assert.equal(master.role, 'master')
   assert.equal((await call('/auth/me')).id, master.id)
-  for (const route of ['/integrations', '/users', '/audit', '/notifications', '/dashboard'])
+  for (const route of ['/integrations', '/users', '/audit', '/notifications', '/dashboard', '/mail-settings'])
     await call(route, 'GET', null, 404)
-  assert.deepEqual(await call('/mail-settings'), {
-    notification_email: 'notify@example.test',
-    email_configured: false,
-  })
-  await call('/mail-settings', 'PUT', { notification_email: 'not-an-email' }, 400)
-  await call('/mail-settings', 'PUT', { notification_email: 'owner@example.test' })
-  assert.deepEqual(await call('/mail-settings'), {
-    notification_email: 'owner@example.test',
-    email_configured: false,
-  })
   assert.deepEqual(await call('/summary'), { unread: 1, pending: 1 })
   assert.equal((await call('/leads?unread=1')).total, 1)
   const record = (await call('/leads?q=' + encodeURIComponent('тестовый'))).items[0]
   assert.equal(record.public_number, lead.public_number)
   assert.equal(record.phone, '+375330000001')
-  assert.equal(record.email, 'user@example.test')
-  assert.equal((await call('/leads?q=user%40example.test')).total, 1)
-  assert.deepEqual(await api.db.one('select recipient,status from email_events'), {
-    recipient: 'notify@example.test',
-    status: 'unconfigured',
-  })
   const byId = '/leads/' + record.id
   const events = await fetch(origin + '/api/stream', {
     headers: { cookie, origin },
@@ -138,8 +117,8 @@ try {
   await call('/reviews/' + review.id, 'DELETE')
   assert.equal((await call('/content')).reviews.length, 0)
   assert.equal((await call('/public')).reviews.length, 0)
-  await call('/email/test', 'POST', {}, 503)
-  assert.equal((await api.db.one('select email from leads')).email, 'user@example.test')
+  await call('/email/test', 'POST', {}, 404)
+  assert.ok(!('email' in (await api.db.one('select * from leads'))))
   const category = await call('/categories', 'POST', {
     title: 'Тест',
     slug: 'test',
@@ -199,8 +178,8 @@ try {
   await call('/upload/' + file.id, 'DELETE')
   await call('/settings', 'PUT', site.settings)
   const previous = cookie
-  assert.equal((await call('/auth/forgot', 'POST', { email: master.email })).delivery, 'local')
-  const url = await readFile(path.join(work, 'reset-mail.txt'), 'utf8')
+  assert.equal((await call('/auth/forgot', 'POST', { email: master.email })).ok, true)
+  const url = await readFile(path.join(work, 'reset-link.txt'), 'utf8')
   const link = { token: new URL(url).searchParams.get('token'), password: randomUUID() }
   await call('/auth/reset', 'POST', link)
   await call('/auth/reset', 'POST', link, 400)

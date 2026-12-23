@@ -100,19 +100,6 @@ export function currentUser(db, req) {
   )
 }
 
-async function resetLink(db, user, req) {
-  if (cloud) {
-    const { error } = await db
-      .auth()
-      .resetPasswordForEmail(user.email, { redirectTo: appUrl + '/reset-password' })
-    requireThat(!error, 'Не удалось запросить письмо в Supabase Auth', 502)
-    return success
-  }
-  const secret = await createSession(db, user.id, 'reset')
-  const base = appUrl || 'http://' + req.get('host')
-  return { invite_url: base + '/reset-password?token=' + secret }
-}
-
 export function authRoutes(router, db) {
   const throttle = rateLimit({
     windowMs: 15 * 60 * 1000,
@@ -153,50 +140,31 @@ export function authRoutes(router, db) {
     res.clearCookie(cookie, cookieOptions).json(success)
   })
   router.post('/auth/forgot', throttle, async (req, res) => {
+    requireThat(!cloud, 'Для смены пароля обратитесь к владельцу сервера.', 400)
     const address = email.parse(req.body?.email)
-    const user = await db.one('select id,email from profiles where is_active and email=$1', [address])
+    const user = await db.one("select id from profiles where is_active and role='master' and email=$1", [
+      address,
+    ])
     if (user) {
-      try {
-        const { invite_url } = await resetLink(db, user, req)
-        if (!cloud) await writeFile(dataDir + '/reset-mail.txt', invite_url + '\n', { mode: 0o600 })
-      } catch {
-        await audit(db, null, 'Ошибка отправки ссылки', 'Пользователь', user.id)
-      }
+      const secret = await createSession(db, user.id, 'reset')
+      const base = appUrl || 'http://' + req.get('host')
+      await writeFile(dataDir + '/reset-link.txt', base + '/reset-password?token=' + secret + '\n', {
+        mode: 0o600,
+      })
     }
-    res.json({ ...success, delivery: cloud ? 'email' : 'local' })
+    res.json(success)
   })
   router.post('/auth/reset', throttle, async (req, res) => {
-    const data = z
-      .object({
-        token: z.string().min(20).max(512),
-        type: z.enum(['invite', 'recovery']).default('recovery'),
-        password,
-      })
-      .parse(req.body)
-    let id
-    if (cloud) {
-      const auth = db.auth()
-      const result = await auth.verifyOtp({ token_hash: data.token, type: data.type })
-      id = result.data.user?.id
-      requireThat(
-        !result.error && id && (await db.one('select 1 from profiles where id=$1 and is_active', [id])),
-        invalidLink,
-        400,
-      )
-      const { error } = await auth.updateUser({ password: data.password })
-      await auth.signOut()
-      requireThat(!error, 'Supabase не принял пароль. Запросите новую ссылку и выберите другой пароль.', 400)
-    }
+    requireThat(!cloud, invalidLink, 400)
+    const data = z.object({ token: z.string().min(20).max(512), password }).parse(req.body)
     await db.transaction(async (tx) => {
-      if (!cloud) {
-        const record = await tx.one(
-          "delete from app_sessions s using profiles p where s.user_id=p.id and p.is_active and s.token_hash=$1 and s.expires_at>now() and s.kind='reset' returning s.user_id",
-          [hash(data.token)],
-        )
-        requireThat(record, invalidLink, 400)
-        id = record.user_id
-        await changeLocalPassword(id, data.password)
-      }
+      const record = await tx.one(
+        "delete from app_sessions s using profiles p where s.user_id=p.id and p.is_active and s.token_hash=$1 and s.expires_at>now() and s.kind='reset' returning s.user_id",
+        [hash(data.token)],
+      )
+      requireThat(record, invalidLink, 400)
+      const id = record.user_id
+      await changeLocalPassword(id, data.password)
       await tx.query('delete from app_sessions where user_id=$1', [id])
       await audit(tx, id, 'Смена пароля', 'Пользователь', id)
     })

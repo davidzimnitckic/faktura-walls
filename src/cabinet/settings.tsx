@@ -1,80 +1,8 @@
 import { useState } from 'react'
-import { Mail, Save } from 'lucide-react'
-import type { MailSettings, Settings as SiteSettings } from '../types'
-import { useAction, useContent, useGet } from './api'
+import { Save } from 'lucide-react'
+import type { Settings as SiteSettings } from '../types'
+import { useAction, useContent } from './api'
 import { ErrorBox, Field, Head, Loading, Panel } from './ui'
-
-function MailPanel() {
-  const { data, error, refetch } = useGet<MailSettings>('/mail-settings')
-  const [draft, setDraft] = useState<string>()
-  const save = useAction()
-  const send = useAction()
-  if (!data) return error ? <ErrorBox error={error} retry={refetch} /> : <Loading />
-  const address = draft ?? data.notification_email
-  const dirty = address !== data.notification_email
-  const ready = data.email_configured && !!data.notification_email
-  return (
-    <Panel title="Письма о новых заявках">
-      <form
-        className="ca-stack ca-body"
-        onSubmit={(e) => {
-          e.preventDefault()
-          save.mutate(
-            {
-              path: '/mail-settings',
-              method: 'PUT',
-              data: { notification_email: address.trim() },
-              message: 'Адрес сохранён',
-            },
-            { onSuccess: () => setDraft(undefined) },
-          )
-        }}
-      >
-        <Field
-          label="Почта для заявок"
-          hint="Адрес виден только в кабинете. Чтобы отключить письма, очистите поле и сохраните."
-        >
-          <input
-            type="email"
-            placeholder="name@example.com"
-            autoComplete="off"
-            maxLength={254}
-            value={address}
-            disabled={save.isPending}
-            onChange={(e) => setDraft(e.target.value)}
-          />
-        </Field>
-        {!data.email_configured ? (
-          <small>
-            Отправка писем ещё не подключена. Адрес можно сохранить сейчас. Для отправки нужно настроить
-            сервис Resend на сервере. Все заявки останутся в кабинете.
-          </small>
-        ) : (
-          ready && <small>На этот адрес будут приходить контакты клиента и текст заявки.</small>
-        )}
-        <div className="ca-tools">
-          <button className="ca-btn ca-primary" type="submit" disabled={!dirty || save.isPending}>
-            <Mail />
-            Сохранить почту
-          </button>
-          {ready && (
-            <button
-              className="ca-btn"
-              type="button"
-              disabled={dirty || send.isPending}
-              onClick={() =>
-                send.mutate({ path: '/email/test', message: 'Проверочное письмо поставлено в очередь' })
-              }
-            >
-              Отправить тест
-            </button>
-          )}
-        </div>
-        <ErrorBox error={save.error || send.error} />
-      </form>
-    </Panel>
-  )
-}
 
 export function Settings() {
   const { data: site, error, refetch } = useContent()
@@ -102,7 +30,6 @@ export function Settings() {
   return (
     <>
       <Head title="Управление" note="Тексты на сайте обновятся после сохранения." />
-      <MailPanel />
       <form
         className="ca-stack"
         onSubmit={(e) => {

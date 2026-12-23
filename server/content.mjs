@@ -68,7 +68,6 @@ const settingsSchema = z.object({
   logo: z.union([z.literal(''), z.string().regex(/^\/media\/[a-zA-Z0-9_-]+\.webp$/)]),
   city: text,
   phone: z.string().regex(/^[\d+\- .()]{0,40}$/),
-  email: z.union([z.literal(''), z.string().email().max(254)]),
   hours: text,
   telegram: url,
   whatsapp: url,

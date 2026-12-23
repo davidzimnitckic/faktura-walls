@@ -57,7 +57,6 @@ export interface Settings {
   logo: string
   city: string
   phone: string
-  email: string
   hours: string
   telegram: string
   whatsapp: string
@@ -95,13 +94,8 @@ export interface Lead {
   public_number: string
   name: string
   phone: string
-  email: string
   message: string
   service_title: string | null
   opened_at: string | null
   created_at: string
-}
-export interface MailSettings {
-  notification_email: string
-  email_configured: boolean
 }

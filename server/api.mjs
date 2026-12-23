@@ -7,13 +7,13 @@ import { authRoutes, provisionLocal } from './auth.mjs'
 import { contentRoutes, provisionContent, readSite } from './content.mjs'
 import { mediaReader, mediaRoutes } from './media.mjs'
 import { publicForms, crmRoutes } from './crm.mjs'
-import { notificationRoutes, startNotifications } from './notifications.mjs'
+import { startStream } from './stream.mjs'
 
 const fieldNames = {
   name: 'имя',
   author_name: 'имя',
   phone: 'телефон',
-  email: 'почта',
+  email: 'логин мастера',
   consent: 'согласие',
   rating: 'оценка',
   body: 'текст',
@@ -58,7 +58,7 @@ export async function installApi(app) {
     await db.close()
     throw error
   }
-  const live = startNotifications(db)
+  const live = startStream(db)
   const getPublic = () => readSite(db)
   const router = express.Router()
   app.use(cookieParser())
@@ -96,14 +96,14 @@ export async function installApi(app) {
   contentRoutes(router, db)
   mediaRoutes(router, db)
   crmRoutes(router, db, live.publish)
-  notificationRoutes(router, db, live)
+  router.get('/stream', live.stream)
   router.use(errors)
   app.use('/api', router)
   return {
     getPublic,
     db,
     close: async () => {
-      await live.close()
+      live.close()
       await db.close()
     },
   }

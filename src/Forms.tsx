@@ -8,7 +8,6 @@ import './FormMotion.css'
 interface Fields {
   name: string
   phone: string
-  email: string
   service_id: string
   message: string
   consent: boolean
@@ -167,22 +166,6 @@ export function RequestForm({ site, review = false }: { site: Site; review?: boo
             </span>
             {fieldError('phone')}
           </label>
-          <label>
-            <span id={formId + 'email'}>Электронная почта</span>
-            <span className="form-rule">
-              <input
-                {...describedField('email')}
-                type="email"
-                autoComplete="email"
-                maxLength={254}
-                placeholder="Необязательно"
-                {...register('email', {
-                  pattern: { value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: 'Проверьте адрес почты' },
-                })}
-              />
-            </span>
-            {fieldError('email')}
-          </label>
           <label className="span">
             Услуга
             <span className="form-rule">
@@ -280,7 +263,6 @@ export function Contacts({ site, home = false }: { site: Site; home?: boolean })
           {s.city && <p>{s.city}</p>}
           {s.hours && <p>{s.hours}</p>}
           {s.phone && <a href={tel(s.phone)}>{s.phone}</a>}
-          {s.email && <a href={'mailto:' + s.email}>{s.email}</a>}
           {(['telegram', 'whatsapp', 'instagram'] as const).map(
             (k) =>
               s[k] && (
